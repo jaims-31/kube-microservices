@@ -23,9 +23,9 @@ spec:
         - containerPort: 8080
         env:
         - name: BOOKS_API_HOST
-          value: "http://books-service:8080"
+          value: "books-service:8080"
         - name: MOVIES_API_HOST
-          value: "http://movies-service:8080"
+          value: "movies-service:8080"
 ---
 apiVersion: v1
 kind: Service
