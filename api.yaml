@@ -16,8 +16,7 @@ spec:
     spec:
       containers:
       - name: api-container
-        image: microservices-app:v1
-        imagePullPolicy: Never
+        image: acrfranckmicroservices.azurecr.io/api-gateway:v1
         command: ["./api"]
         ports:
         - containerPort: 8080
@@ -40,10 +39,11 @@ kind: Service
 metadata:
   name: api-service
 spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    - "93.93.43.119/32"
+  ports:
+    - port: 80
+      targetPort: 8080
   selector:
     app: api-gateway
-  ports:
-    - protocol: TCP
-      port: 8080
-      targetPort: 8080
-  type: ClusterIP

@@ -1,0 +1,59 @@
+stages:
+  - build
+  - trigger-cd
+
+variables:
+  ACR_REGISTRY: "acrfranckmicroservices.azurecr.io"
+  
+  CD_PROJECT_URL: "https://gitlab.com/jaims-31/kube-microservices-cd"
+  CD_PROJECT_ID: "85068370"
+
+avatar-build:
+  stage: build
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - apk add --no-cache curl python3 py3-pip bash git
+    - pip3 install azure-cli --break-system-packages
+    - docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+    - docker buildx create --use
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    - az acr login --name acrfranckmicroservices
+  script:
+    - docker buildx build --platform linux/amd64 -t $ACR_REGISTRY/api-gateway:$CI_COMMIT_SHORT_SHA --push .
+    - docker buildx build --platform linux/amd64 -t $ACR_REGISTRY/books-service:$CI_COMMIT_SHORT_SHA --push .
+    - docker buildx build --platform linux/amd64 -t $ACR_REGISTRY/movies-service:$CI_COMMIT_SHORT_SHA --push .
+
+open-merge-request:
+  stage: trigger-cd
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git curl jq
+  script:
+    - git config --global user.email "ci-bot@simplon.co"
+    - git config --global user.name "CI Bot"
+    
+    - git clone https://oauth2:$GITLAB_ACCESS_TOKEN@$CD_PROJECT_URL cd-repo
+    - cd cd-repo
+    
+    - NEW_BRANCH="update-tag-$CI_COMMIT_SHORT_SHA"
+    - git checkout -b $NEW_BRANCH
+    
+    - sed -i "s/newTag:.*/newTag:\ $CI_COMMIT_SHORT_SHA/g" kustomization.yaml
+    
+    - git add kustomization.yaml
+    - git commit -m "chore(deploy) update microservices images to tag $CI_COMMIT_SHORT_SHA [skip ci]"
+    - git push origin $NEW_BRANCH
+    
+    - |
+      curl --request POST \
+        --header "PRIVATE-TOKEN: $GITLAB_ACCESS_TOKEN" \
+        --data "source_branch=$NEW_BRANCH" \
+        --data "target_branch=main" \
+        --data "title=fix(deploy): update microservices to tag $CI_COMMIT_SHORT_SHA" \
+        --data "remove_source_branch=true" \
+        "https://gitlab.com/api/v4/projects/$CD_PROJECT_ID/merge_requests"

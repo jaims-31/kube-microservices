@@ -16,8 +16,7 @@ spec:
     spec:
       containers:
       - name: movies-container
-        image: microservices-app:v1
-        imagePullPolicy: Never
+        image: acrfranckmicroservices.azurecr.io/movies-service:v1
         command: ["./movies"]
         ports:
         - containerPort: 8080

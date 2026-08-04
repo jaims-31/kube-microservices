@@ -16,8 +16,7 @@ spec:
     spec:
       containers:
       - name: books-container
-        image: microservices-app:v1
-        imagePullPolicy: Never
+        image: acrfranckmicroservices.azurecr.io/books-service:v1
         command: ["./books"]
         ports:
         - containerPort: 8080
