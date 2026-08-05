@@ -5,7 +5,7 @@ stages:
 variables:
   ACR_REGISTRY: "acrfranckmicroservices.azurecr.io"
   
-  CD_PROJECT_URL: "https://gitlab.com/jaims-31/kube-microservices-cd"
+  CD_PROJECT_URL: "gitlab.com/jaims-31/kube-microservices-cd.git"
   CD_PROJECT_ID: "85068370"
 
 avatar-build:
