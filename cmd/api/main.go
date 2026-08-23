@@ -34,6 +34,10 @@ func main() {
 
 	r := gin.Default()
 
+	r.GET("/healthz", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "app": "api-gateway"})
+	})
+
 	r.GET("/data", func(c *gin.Context) {
 		booksResponse, err := http.Get(booksAPIURL)
 		if err != nil {
@@ -67,5 +71,3 @@ func main() {
 		log.Fatalf("failed to run server: %v", err)
 	}
 }
-
-//test

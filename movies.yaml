@@ -4,8 +4,14 @@ metadata:
   name: movies-deployment
   labels:
     app: movies
+    tier: microservice
 spec:
-  replicas: 2
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: movies
@@ -13,14 +19,49 @@ spec:
     metadata:
       labels:
         app: movies
+        tier: microservice
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: movies
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    tier: microservice
       containers:
       - name: movies-container
-        image: acrfranckmicroservices.azurecr.io/movies-service:v1
+        image: api-gateway:v1
+        imagePullPolicy: IfNotPresent
         command: ["./movies"]
         ports:
         - containerPort: 8080
-        
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 30
+          periodSeconds: 2
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 10
+          failureThreshold: 3
         resources:
           requests:
             memory: "64Mi"

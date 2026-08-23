@@ -10,6 +10,10 @@ import (
 func main() {
 	r := gin.Default()
 
+	r.GET("/healthz", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "app": "movies"})
+	})
+
 	r.GET("/movies", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"app":  "Movies API",
